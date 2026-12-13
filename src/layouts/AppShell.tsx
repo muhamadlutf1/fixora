@@ -19,15 +19,24 @@ import { BrandLogo } from '../components/BrandLogo';
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-  { label: 'Buat Tiket Baru', icon: Plus, path: '/dashboard' },
-  { label: 'Tiket Saya', icon: Ticket, path: '/dashboard' },
-  { label: 'Riwayat Tiket', icon: FileClock, path: '/dashboard' },
+  { label: 'Buat Tiket Baru', icon: Plus, path: '/tickets/create' },
+  { label: 'Tiket Saya', icon: Ticket, path: '/tickets/status' },
+  { label: 'Riwayat Tiket', icon: FileClock, path: '/tickets/history' },
   { label: 'Laporan', icon: BarChart3, path: '/dashboard' },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const breadcrumb =
+    location.pathname === '/tickets/history'
+      ? 'Riwayat Tiket'
+      : location.pathname === '/tickets/status' ||
+          (location.pathname.startsWith('/tickets/') &&
+            location.pathname !== '/tickets/create' &&
+            location.pathname !== '/tickets/history')
+        ? 'Status Tiket'
+        : 'Dashboard';
 
   return (
     <div className="min-h-screen bg-[#f7f9fd] text-[#12233f]">
@@ -39,7 +48,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Menu utama</div>
         <nav className="space-y-1">
           {navigation.map(({ label, icon: Icon, path }) => {
-            const active = label === 'Dashboard' && location.pathname === '/dashboard';
+            const active =
+              (label === 'Dashboard' && location.pathname === path) ||
+              (label === 'Buat Tiket Baru' && location.pathname === path) ||
+              (label === 'Tiket Saya' && location.pathname === path) ||
+              (label === 'Riwayat Tiket' && location.pathname === path);
             return (
               <Link key={label} to={path} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition ${active ? 'bg-[#eaf3ff] text-[#0b69d1]' : 'text-slate-500 hover:bg-slate-50 hover:text-[#0b69d1]'}`}>
                 <Icon size={16} strokeWidth={active ? 2.2 : 1.8} />{label}
@@ -58,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-20 flex h-[79px] items-center justify-between border-b border-[#e4ebf4] bg-white/95 px-5 backdrop-blur sm:px-8">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-500 lg:hidden" aria-label="Buka menu"><Menu size={20} /></button>
-            <div className="hidden items-center gap-2 text-[12px] text-slate-400 sm:flex"><span>Workspace</span><span>/</span><span className="font-semibold text-[#253754]">Dashboard</span></div>
+            <div className="hidden items-center gap-2 text-[12px] text-slate-400 sm:flex"><span>Workspace</span><span>/</span><span className="font-semibold text-[#253754]">{breadcrumb}</span></div>
           </div>
           <div className="flex items-center gap-3">
             <button className="hidden rounded-lg p-2 text-slate-400 hover:bg-slate-50 sm:block" aria-label="Bantuan"><HelpCircle size={18} /></button>
