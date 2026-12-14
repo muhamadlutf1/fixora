@@ -26,6 +26,7 @@ import { Link } from 'react-router-dom';
 import { FormField } from '../components/forms/FormField';
 import { TextInput } from '../components/forms/TextInput';
 import { AppShell } from '../layouts/AppShell';
+import { useAuth } from '../contexts/AuthContext';
 import { useTickets } from '../contexts/TicketContext';
 import { isTicketPriority, isTicketType } from '../types/tickets';
 import type {
@@ -248,12 +249,14 @@ function InfoCard({
 
 export function RequestTicketPage() {
   const { createTicket } = useTickets();
+  const { user } = useAuth();
   const [initialState] = useState(initializeForm);
   const [form, setForm] = useState(initialState.values);
   const [feedback, setFeedback] = useState<Feedback | null>(initialState.feedback);
   const [errors, setErrors] = useState<RequestFormErrors>({});
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [fileError, setFileError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -378,7 +381,7 @@ export function RequestTicketPage() {
     return nextErrors;
   };
 
-  const submitForm = (event: FormEvent<HTMLFormElement>) => {
+  const submitForm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validateForm();
     setErrors(validationErrors);
@@ -401,17 +404,23 @@ export function RequestTicketPage() {
         : {}),
     };
 
+    if (!user) {
+      setFeedback({ type: 'error', message: 'Sesi pengguna tidak ditemukan. Silakan masuk kembali.' });
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      const ticket = createTicket({
+      const ticket = await createTicket({
         subject: form.subject.trim(),
         description: form.description.trim(),
         type: form.type,
         category: form.category,
         priority: form.priority,
         requester: {
-          id: 'EMP-2026-001',
-          name: 'Ahmad Rizky',
-          email: 'ahmad.rizky@fixora-corp.com',
+          id: user.id,
+          name: user.name,
+          email: user.email,
         },
         requestDetails,
         attachments,
@@ -438,6 +447,8 @@ export function RequestTicketPage() {
         type: 'error',
         message: getErrorMessage(error, 'Tiket gagal disimpan. Silakan coba kembali.'),
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -931,9 +942,10 @@ export function RequestTicketPage() {
               </button>
               <button
                 type="submit"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0b69d1] px-5 text-[12px] font-bold text-white shadow-[0_6px_14px_rgba(11,105,209,0.2)] transition hover:bg-[#095cad]"
+                disabled={submitting}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0b69d1] px-5 text-[12px] font-bold text-white shadow-[0_6px_14px_rgba(11,105,209,0.2)] transition hover:bg-[#095cad] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>Kirim Tiket Sekarang</span>
+                <span>{submitting ? 'Mengirim...' : 'Kirim Tiket Sekarang'}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>

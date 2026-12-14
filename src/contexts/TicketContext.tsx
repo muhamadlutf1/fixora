@@ -1,11 +1,10 @@
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { TICKET_STATUS_PRESENTATION } from '../data/ticketPresentation';
-import { loadTickets, saveTickets } from '../services/ticketStorage';
+import { useAuth } from './AuthContext';
+import { apiRequest } from '../services/api';
 import type {
   CreateTicketInput,
   Ticket,
-  TicketComment,
   TicketStatus,
 } from '../types/tickets';
 
@@ -18,16 +17,12 @@ const ACTIVE_STATUSES: readonly TicketStatus[] = [
 
 interface TicketContextValue {
   tickets: readonly Ticket[];
+  loading: boolean;
+  error: string | null;
   getAllTickets: () => Ticket[];
   getTicketById: (id: string) => Ticket | undefined;
-  createTicket: (input: CreateTicketInput) => Ticket;
-  addTicketComment: (id: string, message: string) => Ticket;
-  updateTicketStatus: (
-    id: string,
-    status: TicketStatus,
-    description?: string,
-    createdBy?: string,
-  ) => Ticket;
+  createTicket: (input: CreateTicketInput) => Promise<Ticket>;
+  addTicketComment: (id: string, message: string) => Promise<Ticket>;
   filterTicketsByStatus: (status: TicketStatus) => Ticket[];
   getActiveTickets: () => Ticket[];
   getTicketHistory: () => Ticket[];
@@ -35,23 +30,49 @@ interface TicketContextValue {
 
 const TicketContext = createContext<TicketContextValue | undefined>(undefined);
 
-function createTicketNumber(tickets: readonly Ticket[], year: number): string {
-  const yearText = String(year);
-  const highestSequence = tickets.reduce((highest, ticket) => {
-    const match = /^FX-(\d{4})-(\d+)$/.exec(ticket.ticketNumber);
-    if (match?.[1] !== yearText) return highest;
-    return Math.max(highest, Number(match[2]));
-  }, 0);
-
-  return `FX-${yearText}-${String(highestSequence + 1).padStart(3, '0')}`;
-}
-
 export function TicketProvider({ children }: { children: ReactNode }) {
-  const [tickets, setTickets] = useState<Ticket[]>(loadTickets);
-  const ticketsRef = useRef(tickets);
+  const { user } = useAuth();
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ticketsRef = useRef<Ticket[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      ticketsRef.current = [];
+      setTickets([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    apiRequest<{ tickets: Ticket[] }>('/api/tickets')
+      .then(({ tickets: loadedTickets }) => {
+        if (!active) return;
+        ticketsRef.current = loadedTickets;
+        setTickets(loadedTickets);
+      })
+      .catch((requestError: unknown) => {
+        if (!active) return;
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'Tiket tidak dapat dimuat.',
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const commitTickets = (nextTickets: Ticket[]) => {
-    saveTickets(nextTickets);
     ticketsRef.current = nextTickets;
     setTickets(nextTickets);
   };
@@ -61,99 +82,28 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   const getTicketById = (id: string) =>
     ticketsRef.current.find((ticket) => ticket.id === id);
 
-  const createTicket = (input: CreateTicketInput): Ticket => {
-    const currentTickets = ticketsRef.current;
-    const now = new Date();
-    const submittedAt = now.toISOString();
-    const createdTicket: Ticket = {
-      ...input,
-      id: crypto.randomUUID(),
-      ticketNumber: createTicketNumber(currentTickets, now.getFullYear()),
-      status: 'SUBMITTED',
-      submittedAt,
-      updatedAt: submittedAt,
-      attachments: input.attachments ? [...input.attachments] : [],
-      timeline: [
-        {
-          id: crypto.randomUUID(),
-          status: 'SUBMITTED',
-          description: TICKET_STATUS_PRESENTATION.SUBMITTED.label,
-          createdAt: submittedAt,
-          createdBy: input.requester.name,
-        },
-      ],
-      comments: [],
-    };
-
-    commitTickets([...currentTickets, createdTicket]);
-    return createdTicket;
+  const createTicket = async (input: CreateTicketInput): Promise<Ticket> => {
+    const { ticket } = await apiRequest<{ ticket: Ticket }>('/api/tickets', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    commitTickets([ticket, ...ticketsRef.current]);
+    setError(null);
+    return ticket;
   };
 
-  const addTicketComment = (id: string, message: string): Ticket => {
+  const addTicketComment = async (id: string, message: string): Promise<Ticket> => {
     const trimmedMessage = message.trim();
     if (!trimmedMessage) {
       throw new Error('Komentar tidak boleh kosong.');
     }
 
-    const currentTickets = ticketsRef.current;
-    const ticketToUpdate = currentTickets.find((ticket) => ticket.id === id);
-    if (!ticketToUpdate) {
-      throw new Error(`Tiket dengan ID "${id}" tidak ditemukan.`);
-    }
-
-    const createdAt = new Date().toISOString();
-    const comment: TicketComment = {
-      id: crypto.randomUUID(),
-      message: trimmedMessage,
-      sender: ticketToUpdate.requester.name,
-      senderRole: 'EMPLOYEE',
-      createdAt,
-    };
-    const updatedTicket: Ticket = {
-      ...ticketToUpdate,
-      updatedAt: createdAt,
-      comments: [...ticketToUpdate.comments, comment],
-    };
-
-    commitTickets(
-      currentTickets.map((ticket) => (ticket.id === id ? updatedTicket : ticket)),
+    const { ticket: updatedTicket } = await apiRequest<{ ticket: Ticket }>(
+      `/api/tickets/${encodeURIComponent(id)}/comments`,
+      { method: 'POST', body: JSON.stringify({ message: trimmedMessage }) },
     );
-    return updatedTicket;
-  };
-
-  const updateTicketStatus = (
-    id: string,
-    status: TicketStatus,
-    description?: string,
-    createdBy = 'Tim Support',
-  ): Ticket => {
-    const currentTickets = ticketsRef.current;
-    const ticketToUpdate = currentTickets.find((ticket) => ticket.id === id);
-    if (!ticketToUpdate) {
-      throw new Error(`Tiket dengan ID "${id}" tidak ditemukan.`);
-    }
-    if (ticketToUpdate.status === status) return ticketToUpdate;
-
-    const updatedAt = new Date().toISOString();
-    const updatedTicket: Ticket = {
-      ...ticketToUpdate,
-      status,
-      updatedAt,
-      timeline: [
-        ...ticketToUpdate.timeline,
-        {
-          id: crypto.randomUUID(),
-          status,
-          description: description ?? TICKET_STATUS_PRESENTATION[status].label,
-          createdAt: updatedAt,
-          createdBy,
-        },
-      ],
-    };
-
-    commitTickets(
-      currentTickets.map((ticket) => (ticket.id === id ? updatedTicket : ticket)),
-    );
+    commitTickets(ticketsRef.current.map((ticket) => ticket.id === id ? updatedTicket : ticket));
+    setError(null);
     return updatedTicket;
   };
 
@@ -170,11 +120,12 @@ export function TicketProvider({ children }: { children: ReactNode }) {
 
   const contextValue: TicketContextValue = {
     tickets,
+    loading,
+    error,
     getAllTickets,
     getTicketById,
     createTicket,
     addTicketComment,
-    updateTicketStatus,
     filterTicketsByStatus,
     getActiveTickets,
     getTicketHistory,

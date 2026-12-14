@@ -3,13 +3,30 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { BrandLogo } from '../components/BrandLogo';
+import { useAuth } from '../contexts/AuthContext';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    navigate('/dashboard');
+    setError('');
+    setSubmitting(true);
+    try {
+      await login(identifier, password, rememberMe);
+      navigate('/dashboard');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Login gagal.');
+    } finally {
+      setSubmitting(false);
+    }
   };
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[45%_55%]">
@@ -34,13 +51,12 @@ export function LoginPage() {
           <h2 className="text-[28px] font-bold tracking-[-0.035em] text-[#12233f] sm:text-[32px]">Selamat Datang di Fixora</h2>
           <p className="mt-2 text-[13px] text-slate-500">Portal layanan operasional kantor dalam satu tempat.</p>
           <form onSubmit={submit} className="mt-9 space-y-5">
-            <label className="block"><span className="text-[13px] font-semibold text-[#253754]">Email Kantor atau NIK Karyawan</span><div className="relative mt-2"><Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6e8aa7]" size={15} /><input required placeholder="ahmad.rizky@perusahaan.co.id atau EMP-2026-001" className="h-12 w-full rounded-lg border border-[#d6e0ec] pl-10 pr-3 text-[13px] outline-none focus:border-[#2d8be5] focus:ring-2 focus:ring-[#2d8be5]/10" /></div><span className="mt-1.5 block text-[11px] text-slate-400">Gunakan akun korporat yang telah terdaftar di direktori SDM.</span></label>
-            <label className="block"><div className="flex justify-between"><span className="text-[13px] font-semibold text-[#253754]">Kata Sandi</span><a href="#forgot" className="text-[12px] font-semibold text-[#0b69d1]">Lupa kata sandi?</a></div><div className="relative mt-2"><KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6e8aa7]" size={15} /><input required type={showPassword ? 'text' : 'password'} placeholder="Masukkan kata sandi" className="h-12 w-full rounded-lg border border-[#d6e0ec] pl-10 pr-11 text-[13px] outline-none focus:border-[#2d8be5] focus:ring-2 focus:ring-[#2d8be5]/10" /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
-            <label className="flex items-center gap-2 text-[12px] text-slate-500"><input type="checkbox" className="h-4 w-4 accent-[#0b69d1]" /> Ingat saya di perangkat ini</label>
-            <button className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#0b69d1] text-[13px] font-bold text-white shadow-[0_8px_16px_rgba(11,105,209,0.2)] hover:bg-[#095cad]">Masuk ke Portal <ArrowRight size={15} /></button>
+            <label className="block"><span className="text-[13px] font-semibold text-[#253754]">Email Kantor atau NIK Karyawan</span><div className="relative mt-2"><Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6e8aa7]" size={15} /><input required value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" placeholder="nama@perusahaan.co.id atau EMP-2026-001" className="h-12 w-full rounded-lg border border-[#d6e0ec] pl-10 pr-3 text-[13px] outline-none focus:border-[#2d8be5] focus:ring-2 focus:ring-[#2d8be5]/10" /></div><span className="mt-1.5 block text-[11px] text-slate-400">Gunakan email atau nomor induk karyawan yang terdaftar.</span></label>
+            <label className="block"><div className="flex justify-between"><span className="text-[13px] font-semibold text-[#253754]">Kata Sandi</span></div><div className="relative mt-2"><KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6e8aa7]" size={15} /><input required value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" type={showPassword ? 'text' : 'password'} placeholder="Masukkan kata sandi" className="h-12 w-full rounded-lg border border-[#d6e0ec] pl-10 pr-11 text-[13px] outline-none focus:border-[#2d8be5] focus:ring-2 focus:ring-[#2d8be5]/10" /><button type="button" onClick={() => setShowPassword((value) => !value)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></label>
+            <label className="flex items-center gap-2 text-[12px] text-slate-500"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="h-4 w-4 accent-[#0b69d1]" /> Ingat saya di perangkat ini</label>
+            {error && <p role="alert" className="text-[12px] text-red-600">{error}</p>}
+            <button disabled={submitting} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#0b69d1] text-[13px] font-bold text-white shadow-[0_8px_16px_rgba(11,105,209,0.2)] hover:bg-[#095cad] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? 'Memproses...' : 'Masuk ke Portal'} {!submitting && <ArrowRight size={15} />}</button>
           </form>
-          <div className="my-8 flex items-center gap-3 text-[11px] text-slate-400"><span className="h-px flex-1 bg-[#e6edf5]" /> atau masuk dengan <span className="h-px flex-1 bg-[#e6edf5]" /></div>
-          <div className="grid gap-3 sm:grid-cols-2"><button className="h-11 rounded-lg border border-[#d6e0ec] text-[12px] font-semibold text-[#253754] hover:bg-slate-50">Microsoft 365</button><button className="h-11 rounded-lg border border-[#d6e0ec] text-[12px] font-semibold text-[#253754] hover:bg-slate-50">Google Workspace</button></div>
           <p className="mt-8 text-center text-[12px] text-slate-500">Belum punya akun? <Link to="/register" className="font-bold text-[#0b69d1]">Daftar sekarang →</Link></p>
         </div>
       </section>

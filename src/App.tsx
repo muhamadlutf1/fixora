@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './contexts/AuthContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegistrationPage } from './pages/RegistrationPage';
@@ -8,16 +9,39 @@ import { TicketHistoryPage } from './pages/TicketHistoryPage';
 import { TicketStatusPage } from './pages/TicketStatusPage';
 
 export default function App() {
+  const { user, loading, error } = useAuth();
+
+  if (loading) {
+    return <p className="p-8 text-center text-sm text-slate-500">Memeriksa sesi...</p>;
+  }
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-lg p-8 text-center">
+        <p role="alert" className="text-sm text-red-700">
+          Sesi tidak dapat diverifikasi: {error}
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-4 rounded-lg bg-[#0b69d1] px-4 py-2 text-sm font-semibold text-white"
+        >
+          Coba lagi
+        </button>
+      </main>
+    );
+  }
+
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegistrationPage />} />
-      <Route path="/dashboard" element={<DashboardPage />} />
-      <Route path="/tickets/create" element={<RequestTicketPage />} />
-      <Route path="/tickets/status" element={<TicketStatusPage />} />
-      <Route path="/tickets/history" element={<TicketHistoryPage />} />
-      <Route path="/tickets/:ticketId" element={<TicketDetailPage />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+      <Route path="/register" element={user ? <Navigate to="/dashboard" replace /> : <RegistrationPage />} />
+      <Route path="/dashboard" element={user ? <DashboardPage /> : <Navigate to="/login" replace />} />
+      <Route path="/tickets/create" element={user ? <RequestTicketPage /> : <Navigate to="/login" replace />} />
+      <Route path="/tickets/status" element={user ? <TicketStatusPage /> : <Navigate to="/login" replace />} />
+      <Route path="/tickets/history" element={user ? <TicketHistoryPage /> : <Navigate to="/login" replace />} />
+      <Route path="/tickets/:ticketId" element={user ? <TicketDetailPage /> : <Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );
 }

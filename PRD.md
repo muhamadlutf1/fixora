@@ -4,9 +4,9 @@
 **Document Version:** 1.0  
 **Product Name:** Fixora  
 **Product Type:** Internal Web-Based Helpdesk Application  
-**Current Development Stage:** Frontend Development  
+**Current Development Stage:** Cloudflare Pages and D1 integration
 **Primary Language:** Indonesian  
-**Status:** Draft
+**Status:** Draft — database integration in progress
 
 ---
 
@@ -54,28 +54,26 @@ Admin / Support belum termasuk dalam implementasi fase Employee Portal saat ini.
 
 ### 2.1 Current Scope
 
-Implementasi frontend Employee Portal dengan fitur:
+Implementasi Employee Portal dengan fitur:
 
 1. Dashboard
 2. Request Ticket
 3. Status Ticket
 4. Ticket Detail
 5. History Ticket
+6. Registrasi dan login email/kata sandi
+7. Penyimpanan akun dan tiket melalui Cloudflare Pages Functions dan D1
 
 ### 2.2 Out of Scope
 
-Untuk tahap frontend awal, fitur berikut belum perlu diimplementasikan:
+Fitur berikut belum termasuk dalam implementasi saat ini:
 
-- Backend API.
-- Database integration.
-- Real authentication.
 - Email atau push notification.
 - Admin / Support dashboard.
 - Real-time chat.
 - SLA automation.
-- File storage backend.
-
-Gunakan mock data dan frontend state untuk mensimulasikan interaksi aplikasi.
+- Penyimpanan berkas lampiran (metadata tersimpan, file binary belum tersimpan).
+- Verifikasi email dan pemulihan kata sandi.
 
 ---
 
@@ -134,7 +132,7 @@ Ketentuan:
 - Jangan melakukan redesign.
 - Pertahankan struktur dan komponen yang sudah ada.
 - Pastikan navigasi ke halaman lain dapat digunakan.
-- Jika terdapat statistik tiket, gunakan mock data yang konsisten dengan menu lainnya.
+- Jika terdapat statistik tiket, gunakan data tiket dari D1.
 
 ## 4.2 Request Ticket
 
@@ -186,9 +184,9 @@ Daftar kategori final harus mengikuti pilihan yang tersedia pada desain Figma at
 ### After Submission
 
 Ketika tiket berhasil dibuat:
-- Buat ticket ID menggunakan mock data.
+- Buat ticket ID melalui backend.
 - Set status awal menjadi `Submitted`.
-- Simpan tiket pada mock state/store.
+- Simpan tiket pada D1.
 - Tampilkan konfirmasi keberhasilan.
 - Sediakan navigasi menuju halaman detail atau Status Ticket.
 
@@ -265,7 +263,7 @@ Contoh alur:
 4. Ticket Resolved.
 5. Ticket Closed.
 
-Timeline harus menggunakan mock data dan mengikuti status aktual tiket.
+Timeline disimpan bersama tiket dan mengikuti status aktual tiket.
 
 ### Comments
 
@@ -304,9 +302,9 @@ History Ticket harus menggunakan data yang sama dengan Request Ticket dan Status
 
 ---
 
-## 5. Data Model (Frontend Mock Data)
+## 5. Data Model
 
-Gunakan struktur data yang konsisten agar nantinya mudah diintegrasikan dengan backend.
+Gunakan struktur data yang konsisten antara frontend dan backend.
 
 ### Ticket
 
@@ -403,16 +401,11 @@ Route di atas merupakan rekomendasi. Jika project sudah memiliki konvensi routin
 
 ## 7. State Management
 
-Selama belum tersedia backend:
-
-1. Gunakan mock data.
+1. D1 menjadi sumber data untuk akun dan tiket.
 2. Gunakan state management yang sudah tersedia pada project.
 3. Pastikan data tiket konsisten ant halaman.
 4. Tiket yang dibuat pada Request Ticket harus muncul pada Status Ticket dan History Ticket.
-5. Perubahan status pada mock data harus tercermin di halaman terkait.
-6. Gunakan localStorage jika diperlukan agar data tidak hilang setelah browser di-refresh.
-
-Hindari membuat mock data terpisah pada setiap halaman yang menyebabkan informasi tiket tidak konsisten.
+5. Session menggunakan cookie HttpOnly; jangan menyimpan token autentikasi di localStorage.
 
 ---
 
@@ -430,6 +423,14 @@ Ikuti teknologi yang sudah digunakan project. Rekomendasi stack:
 - Lucide React.
 - React Router.
 - Zustand (jika diperlukan).
+
+### Cloudflare Integration
+
+- Deploy frontend dan API melalui Cloudflare Pages.
+- API Pages Functions hanya mengakses database lewat binding D1 bernama `DB`.
+- Jalankan migration dari direktori `migrations/` pada database D1 sebelum deploy.
+- Pendaftaran ditolak sampai domain perusahaan dikonfigurasi pada `FIXORA_ALLOWED_EMAIL_DOMAINS`.
+- File lampiran saat ini hanya menyimpan metadata di D1. Gunakan Cloudflare R2 jika file binary perlu disimpan.
 
 ### Code Quality
 
@@ -480,7 +481,7 @@ Struktur ini merupakan rekomendasi, bukan kewajiban untuk merombak project yang 
 - Pengguna dapat mengisi dan mengirim tiket.
 - Validasi form berjalan.
 - Tiket baru mendapatkan ID.
-- Tiket tersimpan dalam mock state.
+- Tiket tersimpan dalam D1.
 - Tiket muncul pada halaman terkait.
 
 ### Status Ticket
@@ -519,9 +520,9 @@ Struktur ini merupakan rekomendasi, bukan kewajiban untuk merombak project yang 
 | 2 | Status Ticket | High |
 | 3 | Ticket Detail | High |
 | 4 | History Ticket | High |
-| 5 | Integrasi dan konsistensi mock data | High |
-| 6 | Backend API dan database | Future |
-| 7 | Authentication dan authorization | Future |
+| 5 | Integrasi dan konsistensi data | High |
+| 6 | Backend API dan database D1 | In progress |
+| 7 | Authentication dan authorization email/kata sandi | In progress |
 | 8 | Admin / Support Portal | Future |
 | 9 | Notification dan reporting | Future |
 
@@ -548,7 +549,7 @@ Sebelum melakukan perubahan kode, AI wajib:
 - Jangan menambahkan fitur yang tidak diminta.
 - Jangan mengganti library yang sudah digunakan tanpa alasan.
 - Jangan menghapus komponen existing yang masih digunakan.
-- Gunakan mock data sampai backend tersedia.
+- Gunakan D1 sebagai sumber data akun dan tiket.
 - Pastikan seluruh interaksi UI benar-benar berfungsi.
 - Jangan membuat tombol atau menu yang hanya bersifat dekoratif.
 - Jika ada ketidaksesuaian antara PRD dan Figma, prioritaskan Figma untuk keputusan visual dan PRD untuk kebutuhan fungsional.

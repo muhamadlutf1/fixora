@@ -1,0 +1,12 @@
+name = "fixora"
+compatibility_date = "2026-12-14"
+pages_build_output_dir = "./dist"
+
+[vars]
+FIXORA_ALLOWED_EMAIL_DOMAINS = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fixora"
+database_id = "014c392f-2029-4013-b922-e1c3f416ee97"
+migrations_dir = "migrations"

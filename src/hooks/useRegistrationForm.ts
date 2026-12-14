@@ -2,12 +2,12 @@ import { useState } from 'react';
 import type { RegistrationFormValues } from '../types/forms';
 
 const initialValues: RegistrationFormValues = {
-  fullName: 'Ahmad Rizky',
-  employeeId: 'EMP-2026-001',
-  email: 'ahmad.rizky@fixora-corp.com',
+  fullName: '',
+  employeeId: '',
+  email: '',
   department: '',
-  jobTitle: 'IT Support Specialist',
-  phone: '+62 812-3456-7890',
+  jobTitle: '',
+  phone: '',
   password: '',
   confirmation: '',
   acceptedTerms: false,

@@ -122,6 +122,7 @@ export function TicketDetailPage() {
   const ticket = ticketId ? getTicketById(ticketId) : undefined;
   const [message, setMessage] = useState('');
   const [commentError, setCommentError] = useState('');
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
 
   if (!ticket) {
     return (
@@ -184,7 +185,7 @@ export function TicketDetailPage() {
       : []),
   ];
 
-  const submitComment = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitComment = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedMessage = message.trim();
     if (!trimmedMessage) {
@@ -192,14 +193,17 @@ export function TicketDetailPage() {
       return;
     }
 
+    setCommentSubmitting(true);
     try {
-      addTicketComment(ticket.id, trimmedMessage);
+      await addTicketComment(ticket.id, trimmedMessage);
       setMessage('');
       setCommentError('');
     } catch (error) {
       setCommentError(
         error instanceof Error ? error.message : 'Pesan tidak dapat disimpan. Coba lagi.',
       );
+    } finally {
+      setCommentSubmitting(false);
     }
   };
 
@@ -412,10 +416,10 @@ export function TicketDetailPage() {
                   </p>
                   <button
                     type="submit"
-                    disabled={!message.trim()}
+                    disabled={!message.trim() || commentSubmitting}
                     className="inline-flex h-9 items-center justify-center gap-2 self-end rounded-md bg-[#0b69d1] px-3 text-[10px] font-bold text-white hover:bg-[#095cad] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Kirim Pesan
+                    {commentSubmitting ? 'Mengirim...' : 'Kirim Pesan'}
                     <Send aria-hidden="true" size={13} />
                   </button>
                 </div>
