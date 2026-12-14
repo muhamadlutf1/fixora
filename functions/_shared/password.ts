@@ -1,4 +1,5 @@
-const ITERATIONS = 310_000;
+// Cloudflare Workers supports up to 100,000 PBKDF2 iterations per operation.
+const ITERATIONS = 100_000;
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
