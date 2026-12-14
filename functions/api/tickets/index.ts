@@ -1,6 +1,6 @@
 import { getCurrentUser, unauthorized } from '../../_shared/auth';
 import { errorResponse, isRecord, json, readJson, requireSameOrigin } from '../../_shared/http';
-import type { PagesFunction, TicketRow, User } from '../../_shared/types';
+import type { ApiHandler, Env, TicketRow, User } from '../../_shared/types';
 
 interface TicketInput {
   subject: string;
@@ -47,7 +47,7 @@ function toTicket(row: TicketRow) {
   return JSON.parse(row.data_json) as Record<string, unknown>;
 }
 
-async function createTicketNumber(env: Parameters<PagesFunction>[0]['env']): Promise<string> {
+async function createTicketNumber(env: Env): Promise<string> {
   const year = new Date().getFullYear();
   const result = await env.DB.prepare(
     `INSERT INTO ticket_sequences (year, last_sequence) VALUES (?, 1)
@@ -87,7 +87,7 @@ function buildTicket(input: TicketInput, user: User, ticketNumber: string) {
   };
 }
 
-export const onRequestGet: PagesFunction = async ({ request, env }) => {
+export const onRequestGet: ApiHandler = async ({ request, env }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
@@ -103,7 +103,7 @@ export const onRequestGet: PagesFunction = async ({ request, env }) => {
   }
 };
 
-export const onRequestPost: PagesFunction = async ({ request, env }) => {
+export const onRequestPost: ApiHandler = async ({ request, env }) => {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 

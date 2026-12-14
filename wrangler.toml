@@ -1,9 +1,15 @@
 name = "fixora"
 compatibility_date = "2026-12-14"
-pages_build_output_dir = "./dist"
+main = "./functions/worker.ts"
 
 [vars]
-FIXORA_ALLOWED_EMAIL_DOMAINS = ""
+FIXORA_ALLOWED_EMAIL_DOMAINS = "perusahaan.co.id"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"

@@ -14,18 +14,23 @@ export interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+export interface AssetBinding {
+  fetch(request: Request): Promise<Response>;
+}
+
 export interface Env {
   DB: D1Database;
+  ASSETS: AssetBinding;
   FIXORA_ALLOWED_EMAIL_DOMAINS?: string;
 }
 
-export interface PagesContext {
+export interface ApiContext {
   request: Request;
   env: Env;
   params: Record<string, string>;
 }
 
-export type PagesFunction = (context: PagesContext) => Response | Promise<Response>;
+export type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
 
 export interface User {
   id: string;

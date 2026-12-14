@@ -4,7 +4,7 @@
 **Document Version:** 1.0  
 **Product Name:** Fixora  
 **Product Type:** Internal Web-Based Helpdesk Application  
-**Current Development Stage:** Cloudflare Pages and D1 integration
+**Current Development Stage:** Cloudflare Workers and D1 integration
 **Primary Language:** Indonesian  
 **Status:** Draft — database integration in progress
 
@@ -62,7 +62,7 @@ Implementasi Employee Portal dengan fitur:
 4. Ticket Detail
 5. History Ticket
 6. Registrasi dan login email/kata sandi
-7. Penyimpanan akun dan tiket melalui Cloudflare Pages Functions dan D1
+7. Penyimpanan akun dan tiket melalui Cloudflare Workers dan D1
 
 ### 2.2 Out of Scope
 
@@ -426,8 +426,9 @@ Ikuti teknologi yang sudah digunakan project. Rekomendasi stack:
 
 ### Cloudflare Integration
 
-- Deploy frontend dan API melalui Cloudflare Pages.
-- API Pages Functions hanya mengakses database lewat binding D1 bernama `DB`.
+- Deploy frontend dan API melalui Cloudflare Workers Static Assets.
+- Worker API hanya mengakses database lewat binding D1 bernama `DB`.
+- Gunakan `npm run build` sebagai build command dan `npx wrangler deploy` sebagai deploy command.
 - Jalankan migration dari direktori `migrations/` pada database D1 sebelum deploy.
 - Pendaftaran ditolak sampai domain perusahaan dikonfigurasi pada `FIXORA_ALLOWED_EMAIL_DOMAINS`.
 - File lampiran saat ini hanya menyimpan metadata di D1. Gunakan Cloudflare R2 jika file binary perlu disimpan.

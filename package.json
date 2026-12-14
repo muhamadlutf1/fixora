@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "npm run build && wrangler pages dev dist",
+    "dev": "npm run build && wrangler dev",
     "build": "tsc -b && tsc --noEmit -p tsconfig.worker.json && vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.worker.json",
-    "deploy": "npm run build && wrangler pages deploy dist",
+    "deploy": "npm run build && wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply fixora --local",
     "db:migrate:remote": "wrangler d1 migrations apply fixora --remote"
   },

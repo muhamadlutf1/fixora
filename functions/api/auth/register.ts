@@ -1,9 +1,9 @@
 import { createSession, publicUser } from '../../_shared/auth';
 import { errorResponse, json, readJson, requireSameOrigin } from '../../_shared/http';
 import { hashPassword } from '../../_shared/password';
-import type { PagesFunction, UserRow } from '../../_shared/types';
+import type { ApiHandler, UserRow } from '../../_shared/types';
 
-export const onRequestPost: PagesFunction = async ({ request, env }) => {
+export const onRequestPost: ApiHandler = async ({ request, env }) => {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 

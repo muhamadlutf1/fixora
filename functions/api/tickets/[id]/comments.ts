@@ -1,6 +1,6 @@
 import { getCurrentUser, unauthorized } from '../../../_shared/auth';
 import { errorResponse, json, readJson, requireSameOrigin } from '../../../_shared/http';
-import type { PagesFunction, TicketRow, User } from '../../../_shared/types';
+import type { ApiHandler, TicketRow } from '../../../_shared/types';
 
 interface TicketComment {
   id: string;
@@ -10,7 +10,7 @@ interface TicketComment {
   createdAt: string;
 }
 
-export const onRequestPost: PagesFunction = async ({ request, env, params }) => {
+export const onRequestPost: ApiHandler = async ({ request, env, params }) => {
   const originError = requireSameOrigin(request);
   if (originError) return originError;
 
