@@ -6,7 +6,7 @@ export const onRequestGet: ApiHandler = async ({ request, env }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
-    if (user.role !== 'ADMIN') {
+    if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
       return json({ error: 'Hanya Admin yang dapat melihat daftar petugas.' }, 403);
     }
 

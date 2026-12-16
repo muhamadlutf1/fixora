@@ -51,7 +51,7 @@ export const onRequestPost: ApiHandler = async ({ request, env, params }) => {
         : 'COMMENT_ADDED',
       description: user.role === 'EMPLOYEE' && previousStatus === 'WAITING_FOR_USER'
         ? 'Karyawan memberikan informasi tambahan'
-        : `${user.role === 'ADMIN' ? 'Admin' : user.role === 'IT_GA' ? 'IT/GA' : 'Karyawan'} menambahkan komentar`,
+        : `${user.role === 'SUPER_ADMIN' ? 'Super Admin' : user.role === 'ADMIN' ? 'Admin' : user.role === 'IT_GA' ? 'IT/GA' : 'Karyawan'} menambahkan komentar`,
       expectedUpdatedAt: row.updated_at,
     });
     if (!updatedTicket) {

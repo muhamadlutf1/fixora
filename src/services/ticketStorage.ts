@@ -59,6 +59,7 @@ function isComment(value: unknown): value is TicketComment {
     (value.senderRole === 'EMPLOYEE' ||
       value.senderRole === 'ADMIN' ||
       value.senderRole === 'IT_GA' ||
+    value.senderRole === 'SUPER_ADMIN' ||
       value.senderRole === 'SUPPORT') &&
     isDateString(value.createdAt) &&
     (value.userId === undefined || typeof value.userId === 'string')

@@ -36,7 +36,7 @@ export interface ApiContext {
 
 export type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
 
-export type UserRole = 'EMPLOYEE' | 'ADMIN' | 'IT_GA';
+export type UserRole = 'EMPLOYEE' | 'ADMIN' | 'IT_GA' | 'SUPER_ADMIN';
 
 export interface User {
   id: string;

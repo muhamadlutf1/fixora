@@ -85,7 +85,9 @@ function DetailItem({
 function CommentItem({ comment }: { comment: TicketComment }) {
   const isEmployee = comment.senderRole === 'EMPLOYEE';
   const senderRoleLabel =
-    comment.senderRole === 'ADMIN'
+    comment.senderRole === 'SUPER_ADMIN'
+      ? 'Super Admin'
+      : comment.senderRole === 'ADMIN'
       ? 'Admin'
       : comment.senderRole === 'IT_GA' || comment.senderRole === 'SUPPORT'
         ? 'IT/GA'

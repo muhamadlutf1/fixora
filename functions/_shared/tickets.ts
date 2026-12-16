@@ -17,7 +17,7 @@ export async function getTicketRow(env: Env, ticketId: string): Promise<TicketRo
 }
 
 export function canAccessTicket(user: User, row: TicketRow): boolean {
-  if (user.role === 'ADMIN') return true;
+  if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') return true;
   if (user.role === 'EMPLOYEE') return row.requester_id === user.id;
   return row.assigned_to === user.id ||
     (row.assigned_team !== null && row.assigned_team === user.department);
@@ -39,7 +39,7 @@ export function parseTicketData(row: TicketRow): TicketData {
 }
 
 export async function listTicketsForUser(env: Env, user: User): Promise<TicketRow[]> {
-  if (user.role === 'ADMIN') {
+  if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
     const result = await env.DB.prepare(
       `${TICKET_SELECT} ORDER BY submitted_at DESC`,
     ).all<TicketRow>();

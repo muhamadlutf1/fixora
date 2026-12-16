@@ -26,7 +26,7 @@ export const onRequestPost: ApiHandler = async ({ request, env, params }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
-    if (user.role !== 'IT_GA') {
+    if (user.role !== 'IT_GA' && user.role !== 'SUPER_ADMIN') {
       return json({ error: 'Hanya IT/GA yang dapat memperbarui pengerjaan tiket.' }, 403);
     }
 

@@ -14,12 +14,12 @@ export const onRequestPost: ApiHandler = async ({ request, env, params }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
-    if (user.role !== 'EMPLOYEE') {
+    if (user.role !== 'EMPLOYEE' && user.role !== 'SUPER_ADMIN') {
       return json({ error: 'Hanya karyawan yang mengajukan tiket dapat menutupnya.' }, 403);
     }
 
     const row = await getTicketRow(env, params.id);
-    if (!row || row.requester_id !== user.id) {
+    if (!row || (user.role !== 'SUPER_ADMIN' && row.requester_id !== user.id)) {
       return json({ error: 'Tiket tidak ditemukan.' }, 404);
     }
     const ticket = parseTicketData(row);

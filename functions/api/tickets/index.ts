@@ -107,8 +107,8 @@ export const onRequestPost: ApiHandler = async ({ request, env }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
-    if (user.role !== 'EMPLOYEE') {
-      return json({ error: 'Hanya karyawan yang dapat membuat tiket.' }, 403);
+    if (user.role !== 'EMPLOYEE' && user.role !== 'SUPER_ADMIN') {
+      return json({ error: 'Hanya karyawan atau Super Admin yang dapat membuat tiket.' }, 403);
     }
     const input = parseTicketInput(await readJson(request));
     if (!input) return json({ error: 'Data tiket tidak valid. Periksa kembali isian Anda.' }, 400);
