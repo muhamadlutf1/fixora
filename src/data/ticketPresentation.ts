@@ -5,6 +5,9 @@ export const TICKET_STATUS_PRESENTATION: Record<
   { label: string; className: string }
 > = {
   SUBMITTED: { label: 'Diajukan', className: 'bg-slate-100 text-slate-600' },
+  UNDER_REVIEW: { label: 'Sedang ditinjau', className: 'bg-indigo-50 text-indigo-600' },
+  APPROVED: { label: 'Disetujui', className: 'bg-emerald-50 text-emerald-700' },
+  FORWARDED_TO_IT_GA: { label: 'Diteruskan ke IT/GA', className: 'bg-blue-50 text-blue-600' },
   OPEN: { label: 'Diterima', className: 'bg-indigo-50 text-indigo-600' },
   IN_PROGRESS: { label: 'Sedang diproses', className: 'bg-blue-50 text-blue-600' },
   WAITING_FOR_USER: { label: 'Menunggu', className: 'bg-amber-50 text-amber-600' },

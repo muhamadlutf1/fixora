@@ -17,8 +17,12 @@ export const onRequestPost: ApiHandler = async ({ request, env }) => {
   try {
     const user = await env.DB.prepare(
       `SELECT id, employee_id, email, full_name, department, job_title, phone,
-              password_salt, password_hash, password_iterations, role
+              password_salt, password_hash, password_iterations,
+              COALESCE(role_assignments.role,
+                CASE users.role WHEN 'SUPPORT' THEN 'IT_GA' ELSE 'EMPLOYEE' END
+              ) AS role
        FROM users
+       LEFT JOIN user_role_assignments AS role_assignments ON role_assignments.user_id = users.id
        WHERE email = ? COLLATE NOCASE OR employee_id = ? COLLATE NOCASE`,
     )
       .bind(identifier, identifier)

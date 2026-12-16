@@ -1,5 +1,10 @@
+import type { UserRole } from './auth';
+
 export const TICKET_STATUSES = [
   'SUBMITTED',
+  'UNDER_REVIEW',
+  'APPROVED',
+  'FORWARDED_TO_IT_GA',
   'OPEN',
   'IN_PROGRESS',
   'WAITING_FOR_USER',
@@ -48,13 +53,19 @@ export interface TicketTimeline {
   description: string;
   createdAt: string;
   createdBy: string;
+  actorId?: string;
+  actorRole?: UserRole;
+  action?: string;
+  previousStatus?: TicketStatus;
+  newStatus?: TicketStatus;
 }
 
 export interface TicketComment {
   id: string;
   message: string;
   sender: string;
-  senderRole: 'EMPLOYEE' | 'SUPPORT';
+  senderRole: UserRole | 'SUPPORT';
+  userId?: string;
   createdAt: string;
 }
 
@@ -70,6 +81,14 @@ export interface Ticket {
   submittedAt: string;
   updatedAt: string;
   requester: Requester;
+  assignedTo?: string;
+  assignedTeam?: string;
+  reviewedBy?: string;
+  approvedBy?: string;
+  forwardedBy?: string;
+  resolvedBy?: string;
+  closedBy?: string;
+  awaitingRole?: UserRole;
   requestDetails?: TicketRequestDetails;
   attachments: Attachment[];
   timeline: TicketTimeline[];

@@ -44,10 +44,15 @@ export async function getCurrentUser(request: Request, env: Env): Promise<User |
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(
     `SELECT users.id, users.employee_id, users.email, users.full_name,
-            users.department, users.job_title, users.phone, users.role,
+           users.department, users.job_title, users.phone,
+           COALESCE(role_assignments.role,
+             CASE users.role WHEN 'SUPPORT' THEN 'IT_GA' ELSE 'EMPLOYEE' END
+           ) AS role,
             users.password_salt, users.password_hash, users.password_iterations
      FROM sessions
      JOIN users ON users.id = sessions.user_id
+    LEFT JOIN user_role_assignments AS role_assignments
+      ON role_assignments.user_id = users.id
      WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
   )
     .bind(tokenHash, Date.now())

@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   ChevronDown,
   ClipboardList,
   FileClock,
@@ -24,7 +23,6 @@ const navigation = [
   { label: 'Buat Tiket Baru', icon: Plus, path: '/tickets/create' },
   { label: 'Tiket Saya', icon: Ticket, path: '/tickets/status' },
   { label: 'Riwayat Tiket', icon: FileClock, path: '/tickets/history' },
-  { label: 'Laporan', icon: BarChart3, path: '/dashboard' },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

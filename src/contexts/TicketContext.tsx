@@ -10,6 +10,9 @@ import type {
 
 const ACTIVE_STATUSES: readonly TicketStatus[] = [
   'SUBMITTED',
+  'UNDER_REVIEW',
+  'APPROVED',
+  'FORWARDED_TO_IT_GA',
   'OPEN',
   'IN_PROGRESS',
   'WAITING_FOR_USER',

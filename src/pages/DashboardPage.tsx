@@ -14,8 +14,8 @@ export function DashboardPage() {
     .slice(0, 3);
   const stats = [
     ['Total Tiket', allTickets.length, 'Semua tiket Anda', Ticket, 'bg-blue-50 text-blue-600'],
-    ['Menunggu', allTickets.filter((ticket) => ['SUBMITTED', 'OPEN'].includes(ticket.status)).length, 'Perlu ditindaklanjuti', Clock3, 'bg-amber-50 text-amber-600'],
-    ['Sedang Diproses', allTickets.filter((ticket) => ['IN_PROGRESS', 'WAITING_FOR_USER'].includes(ticket.status)).length, 'Dalam penanganan tim', BarChart3, 'bg-indigo-50 text-indigo-600'],
+    ['Menunggu', allTickets.filter((ticket) => ['SUBMITTED', 'UNDER_REVIEW', 'OPEN', 'WAITING_FOR_USER', 'APPROVED'].includes(ticket.status)).length, 'Perlu ditindaklanjuti', Clock3, 'bg-amber-50 text-amber-600'],
+    ['Sedang Diproses', allTickets.filter((ticket) => ['FORWARDED_TO_IT_GA', 'IN_PROGRESS'].includes(ticket.status)).length, 'Dalam penanganan tim', BarChart3, 'bg-indigo-50 text-indigo-600'],
     ['Selesai', allTickets.filter((ticket) => ['RESOLVED', 'CLOSED'].includes(ticket.status)).length, 'Tiket telah selesai', CheckCircle2, 'bg-emerald-50 text-emerald-600'],
   ] as const;
   const dateLabel = new Intl.DateTimeFormat('id-ID', {

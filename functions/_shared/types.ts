@@ -1,6 +1,7 @@
 export interface D1Result<T = Record<string, unknown>> {
   results: T[];
   success: boolean;
+  meta?: { changes?: number };
 }
 
 export interface D1PreparedStatement {
@@ -12,6 +13,9 @@ export interface D1PreparedStatement {
 
 export interface D1Database {
   prepare(query: string): D1PreparedStatement;
+  batch<T = Record<string, unknown>>(
+    statements: D1PreparedStatement[],
+  ): Promise<D1Result<T>[]>;
 }
 
 export interface AssetBinding {
@@ -32,6 +36,8 @@ export interface ApiContext {
 
 export type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
 
+export type UserRole = 'EMPLOYEE' | 'ADMIN' | 'IT_GA';
+
 export interface User {
   id: string;
   employeeId: string;
@@ -40,7 +46,7 @@ export interface User {
   department: string;
   jobTitle: string;
   phone: string;
-  role: 'EMPLOYEE' | 'SUPPORT';
+  role: UserRole;
 }
 
 export interface UserRow {
@@ -54,7 +60,7 @@ export interface UserRow {
   password_salt: string;
   password_hash: string;
   password_iterations: number;
-  role: 'EMPLOYEE' | 'SUPPORT';
+  role: UserRole;
 }
 
 export interface TicketRow {
@@ -65,4 +71,48 @@ export interface TicketRow {
   submitted_at: string;
   updated_at: string;
   data_json: string;
+  assigned_to: string | null;
+  assigned_team: string | null;
+  awaiting_role: UserRole | null;
+}
+
+export interface TicketComment {
+  id: string;
+  message: string;
+  sender: string;
+  senderRole: UserRole | 'SUPPORT';
+  userId?: string;
+  createdAt: string;
+}
+
+export interface TicketActivity {
+  id: string;
+  status: string;
+  description: string;
+  createdAt: string;
+  createdBy: string;
+  actorId: string;
+  actorRole: UserRole;
+  action: string;
+  previousStatus?: string;
+  newStatus: string;
+}
+
+export interface TicketData extends Record<string, unknown> {
+  id: string;
+  ticketNumber: string;
+  status: string;
+  updatedAt: string;
+  submittedAt: string;
+  requester: { id: string; name: string; email: string };
+  assignedTo?: string;
+  assignedTeam?: string;
+  awaitingRole?: UserRole;
+  reviewedBy?: string;
+  approvedBy?: string;
+  forwardedBy?: string;
+  resolvedBy?: string;
+  closedBy?: string;
+  timeline: TicketActivity[];
+  comments: TicketComment[];
 }

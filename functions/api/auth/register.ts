@@ -67,7 +67,7 @@ export const onRequestPost: ApiHandler = async ({ request, env }) => {
 
     const userRow = await env.DB.prepare(
       `SELECT id, employee_id, email, full_name, department, job_title, phone,
-              role, password_salt, password_hash, password_iterations
+              'EMPLOYEE' AS role, password_salt, password_hash, password_iterations
        FROM users WHERE id = ?`,
     )
       .bind(userId)

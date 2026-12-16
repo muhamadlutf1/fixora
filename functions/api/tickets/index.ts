@@ -1,6 +1,7 @@
 import { getCurrentUser, unauthorized } from '../../_shared/auth';
 import { errorResponse, isRecord, json, readJson, requireSameOrigin } from '../../_shared/http';
-import type { ApiHandler, Env, TicketRow, User } from '../../_shared/types';
+import type { ApiHandler, Env, User } from '../../_shared/types';
+import { listTicketsForUser, parseTicketData } from '../../_shared/tickets';
 
 interface TicketInput {
   subject: string;
@@ -43,10 +44,6 @@ function parseTicketInput(body: Record<string, unknown> | null): TicketInput | n
   };
 }
 
-function toTicket(row: TicketRow) {
-  return JSON.parse(row.data_json) as Record<string, unknown>;
-}
-
 async function createTicketNumber(env: Env): Promise<string> {
   const year = new Date().getFullYear();
   const result = await env.DB.prepare(
@@ -62,6 +59,7 @@ async function createTicketNumber(env: Env): Promise<string> {
 
 function buildTicket(input: TicketInput, user: User, ticketNumber: string) {
   const submittedAt = new Date().toISOString();
+  const activityId = crypto.randomUUID();
   return {
     id: crypto.randomUUID(),
     ticketNumber,
@@ -74,15 +72,19 @@ function buildTicket(input: TicketInput, user: User, ticketNumber: string) {
     submittedAt,
     updatedAt: submittedAt,
     requester: { id: user.id, name: user.name, email: user.email },
-    ...(input.requestDetails ? { requestDetails: input.requestDetails } : {}),
-    attachments: input.attachments,
     timeline: [{
-      id: crypto.randomUUID(),
+      id: activityId,
       status: 'SUBMITTED',
       description: 'Tiket berhasil diajukan',
       createdAt: submittedAt,
       createdBy: user.name,
+      actorId: user.id,
+      actorRole: user.role,
+      action: 'TICKET_CREATED',
+      newStatus: 'SUBMITTED',
     }],
+    attachments: input.attachments,
+    ...(input.requestDetails ? { requestDetails: input.requestDetails } : {}),
     comments: [],
   };
 }
@@ -91,13 +93,8 @@ export const onRequestGet: ApiHandler = async ({ request, env }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
-    const result = await env.DB.prepare(
-      `SELECT id, ticket_number, requester_id, status, submitted_at, updated_at, data_json
-       FROM tickets WHERE requester_id = ? ORDER BY submitted_at DESC`,
-    )
-      .bind(user.id)
-      .all<TicketRow>();
-    return json({ tickets: result.results.map(toTicket) });
+    const rows = await listTicketsForUser(env, user);
+    return json({ tickets: rows.map(parseTicketData) });
   } catch (error) {
     return errorResponse(error);
   }
@@ -110,15 +107,20 @@ export const onRequestPost: ApiHandler = async ({ request, env }) => {
   try {
     const user = await getCurrentUser(request, env);
     if (!user) return unauthorized();
+    if (user.role !== 'EMPLOYEE') {
+      return json({ error: 'Hanya karyawan yang dapat membuat tiket.' }, 403);
+    }
     const input = parseTicketInput(await readJson(request));
     if (!input) return json({ error: 'Data tiket tidak valid. Periksa kembali isian Anda.' }, 400);
 
     const ticket = buildTicket(input, user, await createTicketNumber(env));
-    await env.DB.prepare(
-      `INSERT INTO tickets (id, ticket_number, requester_id, status, submitted_at, updated_at, data_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-      .bind(
+    const activity = ticket.timeline[0];
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO tickets (
+          id, ticket_number, requester_id, status, submitted_at, updated_at, data_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
         ticket.id,
         ticket.ticketNumber,
         user.id,
@@ -126,8 +128,23 @@ export const onRequestPost: ApiHandler = async ({ request, env }) => {
         ticket.submittedAt,
         ticket.updatedAt,
         JSON.stringify(ticket),
-      )
-      .run();
+      ),
+      env.DB.prepare(
+        `INSERT INTO ticket_activities (
+          id, ticket_id, actor_id, actor_role, action, description,
+          previous_status, new_status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+      ).bind(
+        activity.id,
+        ticket.id,
+        user.id,
+        user.role,
+        activity.action,
+        activity.description,
+        activity.newStatus,
+        activity.createdAt,
+      ),
+    ]);
 
     return json({ ticket }, 201);
   } catch (error) {

@@ -4,6 +4,10 @@ import { onRequestPost as logout } from './api/auth/logout';
 import { onRequestPost as register } from './api/auth/register';
 import { onRequestGet as getTickets, onRequestPost as createTicket } from './api/tickets';
 import { onRequestPost as createTicketComment } from './api/tickets/[id]/comments';
+import { onRequestPost as closeTicket } from './api/tickets/[id]/close';
+import { onRequestPost as reviewTicket } from './api/tickets/[id]/review';
+import { onRequestPost as workTicket } from './api/tickets/[id]/work';
+import { onRequestGet as getStaff } from './api/staff';
 import { json } from './_shared/http';
 import type { ApiHandler, Env } from './_shared/types';
 
@@ -54,16 +58,33 @@ export default {
       return methodNotAllowed('GET, POST');
     }
 
-    const commentMatch = /^\/api\/tickets\/([^/]+)\/comments$/.exec(pathname);
-    if (commentMatch) {
+    if (pathname === '/api/staff') {
+      return request.method === 'GET'
+        ? callHandler(getStaff, request, env)
+        : methodNotAllowed('GET');
+    }
+
+    const ticketActionMatch = /^\/api\/tickets\/([^/]+)\/(comments|review|work|close)$/.exec(pathname);
+    if (ticketActionMatch) {
       if (request.method !== 'POST') return methodNotAllowed('POST');
       let ticketId: string;
       try {
-        ticketId = decodeURIComponent(commentMatch[1]);
+        ticketId = decodeURIComponent(ticketActionMatch[1]);
       } catch {
         return json({ error: 'ID tiket tidak valid.' }, 400);
       }
-      return callHandler(createTicketComment, request, env, { id: ticketId });
+      const params = { id: ticketId };
+      switch (ticketActionMatch[2]) {
+        case 'comments':
+          return callHandler(createTicketComment, request, env, params);
+        case 'review':
+          return callHandler(reviewTicket, request, env, params);
+        case 'work':
+          return callHandler(workTicket, request, env, params);
+        case 'close':
+          return callHandler(closeTicket, request, env, params);
+      }
+      return notFound();
     }
 
     if (pathname.startsWith('/api/')) return notFound();

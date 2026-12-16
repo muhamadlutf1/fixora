@@ -1,3 +1,6 @@
+export const USER_ROLES = ['EMPLOYEE', 'ADMIN', 'IT_GA'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
 export interface User {
   id: string;
   employeeId: string;
@@ -6,7 +9,7 @@ export interface User {
   department: string;
   jobTitle: string;
   phone: string;
-  role: 'EMPLOYEE' | 'SUPPORT';
+  role: UserRole;
 }
 
 export interface RegisterInput {

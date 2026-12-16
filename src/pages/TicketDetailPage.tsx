@@ -84,6 +84,12 @@ function DetailItem({
 
 function CommentItem({ comment }: { comment: TicketComment }) {
   const isEmployee = comment.senderRole === 'EMPLOYEE';
+  const senderRoleLabel =
+    comment.senderRole === 'ADMIN'
+      ? 'Admin'
+      : comment.senderRole === 'IT_GA' || comment.senderRole === 'SUPPORT'
+        ? 'IT/GA'
+        : 'Karyawan';
 
   return (
     <li className={`flex gap-2.5 ${isEmployee ? 'flex-row-reverse' : ''}`}>
@@ -99,7 +105,7 @@ function CommentItem({ comment }: { comment: TicketComment }) {
         <div className={`mb-1 flex flex-wrap items-center gap-2 ${isEmployee ? 'justify-end' : ''}`}>
           <span className="text-[10px] font-bold text-[#253754]">{comment.sender}</span>
           <span className="text-[9px] text-slate-400">
-            {isEmployee ? 'Karyawan' : 'Support'} · {formatDateTime(comment.createdAt)}
+            {senderRoleLabel} · {formatDateTime(comment.createdAt)}
           </span>
         </div>
         <p
