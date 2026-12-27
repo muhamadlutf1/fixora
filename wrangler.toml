@@ -1,4 +1,5 @@
 name = "fixora"
+account_id = "c17992eb8d7a2a64d5c8593d8abafb85"
 compatibility_date = "2026-12-14"
 main = "./functions/worker.ts"
 
@@ -16,3 +17,7 @@ binding = "DB"
 database_name = "fixora"
 database_id = "014c392f-2029-4013-b922-e1c3f416ee97"
 migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "ATTACHMENTS"
+bucket_name = "fixora-bucket"

@@ -18,12 +18,28 @@ export interface D1Database {
   ): Promise<D1Result<T>[]>;
 }
 
+export interface R2ObjectBody {
+  body: ReadableStream<Uint8Array>;
+  size: number;
+}
+
+export interface R2Bucket {
+  put(
+    key: string,
+    value: ReadableStream<Uint8Array>,
+    options: { httpMetadata: { contentType: string } },
+  ): Promise<unknown>;
+  get(key: string): Promise<R2ObjectBody | null>;
+  delete(key: string): Promise<void>;
+}
+
 export interface AssetBinding {
   fetch(request: Request): Promise<Response>;
 }
 
 export interface Env {
   DB: D1Database;
+  ATTACHMENTS: R2Bucket;
   ASSETS: AssetBinding;
   FIXORA_ALLOWED_EMAIL_DOMAINS?: string;
 }
@@ -115,4 +131,14 @@ export interface TicketData extends Record<string, unknown> {
   closedBy?: string;
   timeline: TicketActivity[];
   comments: TicketComment[];
+  attachments: TicketAttachment[];
+}
+
+export interface TicketAttachment {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  url?: string;
+  storageKey?: string;
 }

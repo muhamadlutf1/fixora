@@ -10,7 +10,12 @@ export async function apiRequest<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  if (
+    options.body !== undefined &&
+    !(typeof FormData !== 'undefined' && options.body instanceof FormData)
+  ) {
+    headers.set('Content-Type', 'application/json');
+  }
 
   let response: Response;
   try {

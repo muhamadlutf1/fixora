@@ -4,6 +4,7 @@ import { onRequestPost as logout } from './api/auth/logout';
 import { onRequestPost as register } from './api/auth/register';
 import { onRequestGet as getTickets, onRequestPost as createTicket } from './api/tickets';
 import { onRequestPost as createTicketComment } from './api/tickets/[id]/comments';
+import { onRequestGet as downloadTicketAttachment } from './api/tickets/[id]/attachments/[attachmentId]';
 import { onRequestPost as closeTicket } from './api/tickets/[id]/close';
 import { onRequestPost as reviewTicket } from './api/tickets/[id]/review';
 import { onRequestPost as workTicket } from './api/tickets/[id]/work';
@@ -62,6 +63,19 @@ export default {
       return request.method === 'GET'
         ? callHandler(getStaff, request, env)
         : methodNotAllowed('GET');
+    }
+
+    const attachmentMatch = /^\/api\/tickets\/([^/]+)\/attachments\/([^/]+)$/.exec(pathname);
+    if (attachmentMatch) {
+      if (request.method !== 'GET') return methodNotAllowed('GET');
+      try {
+        return callHandler(downloadTicketAttachment, request, env, {
+          id: decodeURIComponent(attachmentMatch[1]),
+          attachmentId: decodeURIComponent(attachmentMatch[2]),
+        });
+      } catch {
+        return json({ error: 'ID tiket atau lampiran tidak valid.' }, 400);
+      }
     }
 
     const ticketActionMatch = /^\/api\/tickets\/([^/]+)\/(comments|review|work|close)$/.exec(pathname);

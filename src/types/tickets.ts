@@ -45,6 +45,7 @@ export interface Attachment {
   fileSize: number;
   fileType: string;
   url?: string;
+  storageKey?: string;
 }
 
 export interface TicketTimeline {

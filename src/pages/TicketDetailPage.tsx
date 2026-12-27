@@ -367,11 +367,21 @@ export function TicketDetailPage() {
                         <FileText size={16} />
                       </span>
                       <div className="min-w-0">
-                        <p className="break-words text-[10px] font-semibold text-[#253754]">
-                          {attachment.fileName}
-                        </p>
+                        {attachment.storageKey ? (
+                          <a
+                            href={`/api/tickets/${encodeURIComponent(ticket.id)}/attachments/${encodeURIComponent(attachment.id)}`}
+                            className="break-words text-[10px] font-semibold text-[#0b69d1] hover:underline"
+                          >
+                            {attachment.fileName}
+                          </a>
+                        ) : (
+                          <p className="break-words text-[10px] font-semibold text-[#253754]">
+                            {attachment.fileName}
+                          </p>
+                        )}
                         <p className="mt-1 text-[9px] text-slate-400">
                           {formatFileSize(attachment.fileSize)} · {attachment.fileType || 'File'}
+                          {!attachment.storageKey && ' · Berkas belum tersimpan'}
                         </p>
                       </div>
                     </li>

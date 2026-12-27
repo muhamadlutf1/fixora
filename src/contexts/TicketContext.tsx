@@ -24,7 +24,7 @@ interface TicketContextValue {
   error: string | null;
   getAllTickets: () => Ticket[];
   getTicketById: (id: string) => Ticket | undefined;
-  createTicket: (input: CreateTicketInput) => Promise<Ticket>;
+  createTicket: (input: CreateTicketInput, files?: File[]) => Promise<Ticket>;
   addTicketComment: (id: string, message: string) => Promise<Ticket>;
   filterTicketsByStatus: (status: TicketStatus) => Ticket[];
   getActiveTickets: () => Ticket[];
@@ -85,10 +85,13 @@ export function TicketProvider({ children }: { children: ReactNode }) {
   const getTicketById = (id: string) =>
     ticketsRef.current.find((ticket) => ticket.id === id);
 
-  const createTicket = async (input: CreateTicketInput): Promise<Ticket> => {
+  const createTicket = async (input: CreateTicketInput, files: File[] = []): Promise<Ticket> => {
+    const formData = new FormData();
+    formData.append('ticket', JSON.stringify({ ...input, attachments: [] }));
+    files.forEach((file) => formData.append('attachments', file, file.name));
     const { ticket } = await apiRequest<{ ticket: Ticket }>('/api/tickets', {
       method: 'POST',
-      body: JSON.stringify(input),
+      body: formData,
     });
     commitTickets([ticket, ...ticketsRef.current]);
     setError(null);

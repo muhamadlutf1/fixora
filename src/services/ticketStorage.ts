@@ -35,7 +35,8 @@ function isAttachment(value: unknown): value is Attachment {
     Number.isFinite(value.fileSize) &&
     value.fileSize >= 0 &&
     typeof value.fileType === 'string' &&
-    (value.url === undefined || typeof value.url === 'string')
+    (value.url === undefined || typeof value.url === 'string') &&
+    (value.storageKey === undefined || typeof value.storageKey === 'string')
   );
 }
 

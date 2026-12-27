@@ -39,6 +39,8 @@ import type {
 const DRAFT_STORAGE_KEY = 'fixora:request-ticket-draft:v1';
 const MAX_SUBJECT_LENGTH = 80;
 const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+const MAX_ATTACHMENT_COUNT = 10;
+const MAX_TOTAL_ATTACHMENT_SIZE = 30 * 1024 * 1024;
 const ALLOWED_FILE_TYPES = new Set(['image/png', 'image/jpeg', 'application/pdf']);
 const ALLOWED_FILE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'pdf']);
 
@@ -255,6 +257,7 @@ export function RequestTicketPage() {
   const [feedback, setFeedback] = useState<Feedback | null>(initialState.feedback);
   const [errors, setErrors] = useState<RequestFormErrors>({});
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -292,40 +295,55 @@ export function RequestTicketPage() {
   };
 
   const addFiles = (files: FileList | File[]) => {
-    const accepted: Attachment[] = [];
+    const accepted: { attachment: Attachment; file: File }[] = [];
     const rejected: string[] = [];
+    let totalSize = attachments.reduce((total, attachment) => total + attachment.fileSize, 0);
 
     Array.from(files).forEach((file) => {
       const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-      const hasAllowedType =
-        ALLOWED_FILE_EXTENSIONS.has(extension) &&
-        (file.type === '' || ALLOWED_FILE_TYPES.has(file.type));
+      const inferredType = extension === 'pdf'
+        ? 'application/pdf'
+        : extension === 'png'
+          ? 'image/png'
+          : extension === 'jpg' || extension === 'jpeg'
+            ? 'image/jpeg'
+            : '';
+      const hasAllowedType = ALLOWED_FILE_EXTENSIONS.has(extension) &&
+        ALLOWED_FILE_TYPES.has(inferredType) &&
+        (!file.type || file.type === inferredType);
 
       if (!hasAllowedType) {
         rejected.push(`${file.name}: format harus PNG, JPG, atau PDF.`);
         return;
       }
-      if (file.size > MAX_ATTACHMENT_SIZE) {
-        rejected.push(`${file.name}: ukuran file melebihi 10 MB.`);
+      if (file.size <= 0 || file.size > MAX_ATTACHMENT_SIZE) {
+        rejected.push(`${file.name}: ukuran file harus lebih dari 0 dan maksimal 10 MB.`);
+        return;
+      }
+      if (attachments.length + accepted.length >= MAX_ATTACHMENT_COUNT) {
+        rejected.push(`${file.name}: maksimal ${MAX_ATTACHMENT_COUNT} lampiran per tiket.`);
+        return;
+      }
+      if (totalSize + file.size > MAX_TOTAL_ATTACHMENT_SIZE) {
+        rejected.push(`${file.name}: total ukuran lampiran maksimal 30 MB.`);
         return;
       }
 
       accepted.push({
-        id: crypto.randomUUID(),
-        fileName: file.name,
-        fileSize: file.size,
-        fileType:
-          file.type ||
-          (extension === 'pdf'
-            ? 'application/pdf'
-            : extension === 'png'
-              ? 'image/png'
-              : 'image/jpeg'),
+        attachment: {
+          id: crypto.randomUUID(),
+          fileName: file.name,
+          fileSize: file.size,
+          fileType: inferredType,
+        },
+        file,
       });
+      totalSize += file.size;
     });
 
     if (accepted.length > 0) {
-      setAttachments((current) => [...current, ...accepted]);
+      setAttachments((current) => [...current, ...accepted.map(({ attachment }) => attachment)]);
+      setAttachmentFiles((current) => [...current, ...accepted.map(({ file }) => file)]);
       setFileError('');
       setFeedback(null);
     }
@@ -335,6 +353,13 @@ export function RequestTicketPage() {
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     addFiles(event.target.files ?? []);
     event.target.value = '';
+  };
+
+  const removeAttachment = (attachmentId: string) => {
+    const attachmentIndex = attachments.findIndex((item) => item.id === attachmentId);
+    if (attachmentIndex < 0) return;
+    setAttachments((current) => current.filter((item) => item.id !== attachmentId));
+    setAttachmentFiles((current) => current.filter((_, index) => index !== attachmentIndex));
   };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
@@ -424,7 +449,7 @@ export function RequestTicketPage() {
         },
         requestDetails,
         attachments,
-      });
+      }, attachmentFiles);
 
       let cleanupMessage = '';
       try {
@@ -435,6 +460,7 @@ export function RequestTicketPage() {
 
       setForm(EMPTY_FORM);
       setAttachments([]);
+      setAttachmentFiles([]);
       setErrors({});
       setFileError('');
       setFeedback({
@@ -876,7 +902,7 @@ export function RequestTicketPage() {
                   Tarik foto kerusakan, screenshot error, atau dokumen PDF di sini
                 </p>
                 <p className="mt-1 text-[10px] text-slate-400">
-                  Mendukung format PNG, JPG, atau PDF (maks. 10 MB per berkas)
+                  PNG, JPG, atau PDF · maks. 10 MB per berkas · total 30 MB · maks. 10 berkas
                 </p>
                 <input
                   ref={fileInputRef}
@@ -917,11 +943,7 @@ export function RequestTicketPage() {
                       <button
                         type="button"
                         aria-label={`Hapus lampiran ${attachment.fileName}`}
-                        onClick={() =>
-                          setAttachments((current) =>
-                            current.filter((item) => item.id !== attachment.id),
-                          )
-                        }
+                        onClick={() => removeAttachment(attachment.id)}
                         className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                       >
                         <X size={14} />

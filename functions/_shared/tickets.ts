@@ -1,6 +1,7 @@
 import type {
   Env,
   TicketActivity,
+  TicketAttachment,
   TicketData,
   TicketRow,
   User,
@@ -25,13 +26,29 @@ export function canAccessTicket(user: User, row: TicketRow): boolean {
 
 export function parseTicketData(row: TicketRow): TicketData {
   const parsed: unknown = JSON.parse(row.data_json);
+  const isAttachment = (value: unknown): value is TicketAttachment =>
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'fileName' in value &&
+    typeof value.fileName === 'string' &&
+    'fileSize' in value &&
+    typeof value.fileSize === 'number' &&
+    'fileType' in value &&
+    typeof value.fileType === 'string' &&
+    (!('storageKey' in value) || typeof value.storageKey === 'string') &&
+    (!('url' in value) || typeof value.url === 'string');
   if (
     typeof parsed !== 'object' ||
     parsed === null ||
     !('timeline' in parsed) ||
     !Array.isArray(parsed.timeline) ||
     !('comments' in parsed) ||
-    !Array.isArray(parsed.comments)
+    !Array.isArray(parsed.comments) ||
+    !('attachments' in parsed) ||
+    !Array.isArray(parsed.attachments) ||
+    !parsed.attachments.every(isAttachment)
   ) {
     throw new Error(`Ticket ${row.id} has invalid stored data.`);
   }
