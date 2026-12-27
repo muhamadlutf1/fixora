@@ -1,12 +1,12 @@
 import {
   ChevronDown,
-  ClipboardList,
   FileClock,
   HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
   Plus,
+  UserRound,
   Settings,
   Ticket,
   X,
@@ -17,13 +17,29 @@ import type { ReactNode } from 'react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { useTickets } from '../contexts/TicketContext';
+import { ROLE_PRESENTATION } from '../data/rolePresentation';
+import type { UserRole } from '../types/auth';
 
-const navigation = [
-  { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-  { label: 'Buat Tiket Baru', icon: Plus, path: '/tickets/create' },
-  { label: 'Tiket Saya', icon: Ticket, path: '/tickets/status' },
-  { label: 'Riwayat Tiket', icon: FileClock, path: '/tickets/history' },
-];
+const dashboardItem = { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' };
+const createTicketItem = { label: 'Buat Tiket Baru', icon: Plus, path: '/tickets/create' };
+
+function getNavigation(role: UserRole | undefined) {
+  const statusItem = {
+    label: role === 'IT_GA' ? 'Antrean Pengerjaan' : role === 'EMPLOYEE' ? 'Tiket Saya' : 'Semua Tiket Aktif',
+    icon: Ticket,
+    path: '/tickets/status',
+  };
+  const historyItem = {
+    label: role === 'EMPLOYEE' ? 'Riwayat Tiket' : role === 'IT_GA' ? 'Riwayat Penanganan' : 'Riwayat Semua Tiket',
+    icon: FileClock,
+    path: '/tickets/history',
+  };
+  return role === 'EMPLOYEE'
+    ? [dashboardItem, createTicketItem, statusItem, historyItem]
+    : role === 'SUPER_ADMIN'
+      ? [dashboardItem, createTicketItem, statusItem, historyItem]
+      : [dashboardItem, statusItem, historyItem];
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -32,15 +48,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { loading: ticketsLoading, error: ticketsError } = useTickets();
-  const breadcrumb =
-    location.pathname === '/tickets/history'
-      ? 'Riwayat Tiket'
-      : location.pathname === '/tickets/status' ||
-          (location.pathname.startsWith('/tickets/') &&
-            location.pathname !== '/tickets/create' &&
-            location.pathname !== '/tickets/history')
-        ? 'Status Tiket'
-        : 'Dashboard';
+  const navigation = getNavigation(user?.role);
+  const profileLabel = user ? ROLE_PRESENTATION[user.role].label : '';
+  const breadcrumb = location.pathname === '/settings'
+    ? 'Pengaturan'
+    : location.pathname === '/profile'
+      ? 'Profil Saya'
+      : location.pathname === '/tickets/history'
+        ? navigation.find(({ path }) => path === '/tickets/history')?.label ?? 'Riwayat Tiket'
+        : location.pathname === '/tickets/status' ||
+            (location.pathname.startsWith('/tickets/') &&
+              location.pathname !== '/tickets/create' &&
+              location.pathname !== '/tickets/history')
+          ? navigation.find(({ path }) => path === '/tickets/status')?.label ?? 'Tiket'
+          : location.pathname === '/tickets/create'
+            ? 'Buat Tiket Baru'
+            : 'Dashboard';
 
   return (
     <div className="min-h-screen bg-[#f7f9fd] text-[#12233f]">
@@ -52,11 +75,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Menu utama</div>
         <nav className="space-y-1">
           {navigation.map(({ label, icon: Icon, path }) => {
-            const active =
-              (label === 'Dashboard' && location.pathname === path) ||
-              (label === 'Buat Tiket Baru' && location.pathname === path) ||
-              (label === 'Tiket Saya' && location.pathname === path) ||
-              (label === 'Riwayat Tiket' && location.pathname === path);
+            const active = location.pathname === path ||
+              (path === '/tickets/status' &&
+                location.pathname.startsWith('/tickets/') &&
+                location.pathname !== '/tickets/create' &&
+                location.pathname !== '/tickets/history');
             return (
               <Link key={label} to={path} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition ${active ? 'bg-[#eaf3ff] text-[#0b69d1]' : 'text-slate-500 hover:bg-slate-50 hover:text-[#0b69d1]'}`}>
                 <Icon size={16} strokeWidth={active ? 2.2 : 1.8} />{label}
@@ -65,7 +88,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="mt-8 mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Pengaturan</div>
-        <Link to="/dashboard" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-[#0b69d1]"><Settings size={16} /> Pengaturan</Link>
+        <nav aria-label="Pengaturan akun" className="space-y-1">
+          <Link to="/settings" className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold ${location.pathname === '/settings' ? 'bg-[#eaf3ff] text-[#0b69d1]' : 'text-slate-500 hover:bg-slate-50 hover:text-[#0b69d1]'}`}><Settings size={16} /> Pengaturan</Link>
+          <Link to="/profile" className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-semibold ${location.pathname === '/profile' ? 'bg-[#eaf3ff] text-[#0b69d1]' : 'text-slate-500 hover:bg-slate-50 hover:text-[#0b69d1]'}`}><UserRound size={16} /> Profil Saya</Link>
+        </nav>
         <div className="absolute bottom-5 left-4 right-4 border-t border-[#edf1f6] pt-4">
           <button
             type="button"
@@ -91,11 +117,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-3">
             <button className="hidden rounded-lg p-2 text-slate-400 hover:bg-slate-50 sm:block" aria-label="Bantuan"><HelpCircle size={18} /></button>
-            <div className="flex items-center gap-2 border-l border-[#e9eef5] pl-3">
+            <Link to="/profile" aria-label="Buka profil saya" className="flex items-center gap-2 border-l border-[#e9eef5] pl-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#dbeafe] text-[11px] font-bold text-[#0b69d1]">{user?.name.slice(0, 2).toUpperCase()}</div>
-              <div className="hidden text-right sm:block"><div className="text-[12px] font-bold text-[#253754]">{user?.name}</div><div className="text-[10px] text-slate-400">{user?.employeeId}</div></div>
+              <div className="hidden text-right sm:block"><div className="text-[12px] font-bold text-[#253754]">{user?.name}</div><div className="text-[10px] text-slate-400">{profileLabel} · {user?.employeeId}</div></div>
               <ChevronDown size={14} className="text-slate-400" />
-            </div>
+            </Link>
           </div>
         </header>
         <main>

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Search, Ticket as TicketIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import { useTickets } from '../contexts/TicketContext';
 import { TICKET_STATUS_PRESENTATION } from '../data/ticketPresentation';
 import { AppShell } from '../layouts/AppShell';
@@ -99,6 +100,7 @@ function HistoryTicketRow({ ticket }: { ticket: Ticket }) {
 
 export function TicketHistoryPage() {
   const { getTicketHistory } = useTickets();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ArchiveStatus | 'ALL'>('ALL');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
@@ -145,6 +147,12 @@ export function TicketHistoryPage() {
   const hasActiveFilters = Boolean(
     query.trim() || statusFilter !== 'ALL' || categoryFilter !== 'ALL' || startDate || endDate,
   );
+  const isEmployee = user?.role === 'EMPLOYEE';
+  const pageTitle = isEmployee
+    ? 'Riwayat Tiket'
+    : user?.role === 'IT_GA'
+      ? 'Riwayat Penanganan'
+      : 'Riwayat Semua Tiket';
 
   const resetFilters = () => {
     setQuery('');
@@ -206,14 +214,16 @@ export function TicketHistoryPage() {
         <header className="mb-6">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#12233f] sm:text-[25px]">
-              History Ticket
+              {pageTitle}
             </h1>
             <span className="rounded-full bg-[#eaf3ff] px-2.5 py-1 text-[10px] font-bold text-[#0b69d1]">
               {archivedTickets.length} Arsip
             </span>
           </div>
           <p className="mt-2 text-[12px] leading-5 text-slate-500">
-            Riwayat tiket yang sudah selesai, ditutup, atau ditolak.
+            {isEmployee
+              ? 'Riwayat tiket Anda yang sudah selesai, ditutup, atau ditolak.'
+              : 'Tiket yang sudah selesai, ditutup, atau ditolak dalam akses peran Anda.'}
           </p>
         </header>
 

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Search, Ticket as TicketIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import { useTickets } from '../contexts/TicketContext';
 import { TICKET_PRIORITY_PRESENTATION, TICKET_STATUS_PRESENTATION } from '../data/ticketPresentation';
 import { AppShell } from '../layouts/AppShell';
@@ -58,6 +59,7 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
 
 export function TicketStatusPage() {
   const { getActiveTickets } = useTickets();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'ALL'>('ALL');
   const [page, setPage] = useState(1);
@@ -80,6 +82,17 @@ export function TicketStatusPage() {
   const firstItem = filteredTickets.length === 0 ? 0 : pageStart + 1;
   const lastItem = Math.min(pageStart + PAGE_SIZE, filteredTickets.length);
   const hasFilters = query.trim() !== '' || statusFilter !== 'ALL';
+  const isEmployee = user?.role === 'EMPLOYEE';
+  const pageTitle = user?.role === 'IT_GA'
+    ? 'Antrean Pengerjaan'
+    : isEmployee
+      ? 'Status Tiket'
+      : 'Semua Tiket Aktif';
+  const listTitle = isEmployee
+    ? 'Daftar Tiket Anda'
+    : user?.role === 'IT_GA'
+      ? 'Tiket yang Ditugaskan'
+      : 'Daftar Tiket Aktif';
 
   const resetFilters = () => {
     setQuery('');
@@ -93,21 +106,25 @@ export function TicketStatusPage() {
         <header className="mb-6">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-[22px] font-bold tracking-[-0.03em] text-[#12233f] sm:text-[25px]">
-              Status Tiket
+              {pageTitle}
             </h1>
             <span className="rounded-full bg-[#eaf3ff] px-2.5 py-1 text-[10px] font-bold text-[#0b69d1]">
-              Portal Pengguna
+              {user?.role === 'IT_GA' ? 'Workspace IT/GA' : isEmployee ? 'Portal Pengguna' : 'Workspace Admin'}
             </span>
           </div>
           <p className="mt-2 text-[12px] leading-5 text-slate-500">
-            Pantau perkembangan laporan dan permintaan Anda.
+            {isEmployee
+              ? 'Pantau perkembangan laporan dan permintaan Anda.'
+              : user?.role === 'IT_GA'
+                ? 'Tindak lanjuti tiket yang ditugaskan kepada Anda atau tim Anda.'
+                : 'Tinjau dan pantau tiket sesuai akses peran Anda.'}
           </p>
         </header>
 
         <section className="overflow-hidden rounded-xl border border-[#e3eaf3] bg-white">
           <div className="flex flex-col justify-between gap-4 border-b border-[#edf1f6] p-4 sm:flex-row sm:items-center sm:px-5">
             <div className="flex items-center gap-2">
-              <h2 className="text-[14px] font-bold text-[#12233f]">Daftar Tiket Anda</h2>
+              <h2 className="text-[14px] font-bold text-[#12233f]">{listTitle}</h2>
               <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600">
                 {activeTickets.length} Aktif
               </span>

@@ -2,8 +2,10 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { RegistrationPage } from './pages/RegistrationPage';
 import { RequestTicketPage } from './pages/RequestTicketPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { TicketDetailPage } from './pages/TicketDetailPage';
 import { TicketHistoryPage } from './pages/TicketHistoryPage';
 import { TicketStatusPage } from './pages/TicketStatusPage';
@@ -37,10 +39,21 @@ export default function App() {
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
       <Route path="/register" element={user ? <Navigate to="/dashboard" replace /> : <RegistrationPage />} />
       <Route path="/dashboard" element={user ? <DashboardPage /> : <Navigate to="/login" replace />} />
-      <Route path="/tickets/create" element={user ? <RequestTicketPage /> : <Navigate to="/login" replace />} />
+      <Route
+        path="/tickets/create"
+        element={
+          user && (user.role === 'EMPLOYEE' || user.role === 'SUPER_ADMIN')
+            ? <RequestTicketPage />
+            : user
+              ? <Navigate to="/dashboard" replace />
+              : <Navigate to="/login" replace />
+        }
+      />
       <Route path="/tickets/status" element={user ? <TicketStatusPage /> : <Navigate to="/login" replace />} />
       <Route path="/tickets/history" element={user ? <TicketHistoryPage /> : <Navigate to="/login" replace />} />
       <Route path="/tickets/:ticketId" element={user ? <TicketDetailPage /> : <Navigate to="/login" replace />} />
+      <Route path="/settings" element={user ? <SettingsPage /> : <Navigate to="/login" replace />} />
+      <Route path="/profile" element={user ? <ProfilePage /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );
