@@ -9,6 +9,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { TicketDetailPage } from './pages/TicketDetailPage';
 import { TicketHistoryPage } from './pages/TicketHistoryPage';
 import { TicketStatusPage } from './pages/TicketStatusPage';
+import { UserManagementPage } from './pages/UserManagementPage';
 
 export default function App() {
   const { user, loading, error } = useAuth();
@@ -54,6 +55,16 @@ export default function App() {
       <Route path="/tickets/:ticketId" element={user ? <TicketDetailPage /> : <Navigate to="/login" replace />} />
       <Route path="/settings" element={user ? <SettingsPage /> : <Navigate to="/login" replace />} />
       <Route path="/profile" element={user ? <ProfilePage /> : <Navigate to="/login" replace />} />
+      <Route
+        path="/users"
+        element={
+          user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')
+            ? <UserManagementPage />
+            : user
+              ? <Navigate to="/dashboard" replace />
+              : <Navigate to="/login" replace />
+        }
+      />
       <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );

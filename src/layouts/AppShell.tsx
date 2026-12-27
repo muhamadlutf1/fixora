@@ -9,6 +9,7 @@ import {
   UserRound,
   Settings,
   Ticket,
+  UsersRound,
   X,
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -22,6 +23,7 @@ import type { UserRole } from '../types/auth';
 
 const dashboardItem = { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' };
 const createTicketItem = { label: 'Buat Tiket Baru', icon: Plus, path: '/tickets/create' };
+const usersItem = { label: 'Manajemen Pengguna', icon: UsersRound, path: '/users' };
 
 function getNavigation(role: UserRole | undefined) {
   const statusItem = {
@@ -34,11 +36,16 @@ function getNavigation(role: UserRole | undefined) {
     icon: FileClock,
     path: '/tickets/history',
   };
-  return role === 'EMPLOYEE'
-    ? [dashboardItem, createTicketItem, statusItem, historyItem]
-    : role === 'SUPER_ADMIN'
-      ? [dashboardItem, createTicketItem, statusItem, historyItem]
-      : [dashboardItem, statusItem, historyItem];
+  if (role === 'EMPLOYEE') {
+    return [dashboardItem, createTicketItem, statusItem, historyItem];
+  }
+  if (role === 'ADMIN') {
+    return [dashboardItem, usersItem, statusItem, historyItem];
+  }
+  if (role === 'SUPER_ADMIN') {
+    return [dashboardItem, createTicketItem, usersItem, statusItem, historyItem];
+  }
+  return [dashboardItem, statusItem, historyItem];
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -54,6 +61,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     ? 'Pengaturan'
     : location.pathname === '/profile'
       ? 'Profil Saya'
+      : location.pathname === '/users'
+        ? 'Manajemen Pengguna'
       : location.pathname === '/tickets/history'
         ? navigation.find(({ path }) => path === '/tickets/history')?.label ?? 'Riwayat Tiket'
         : location.pathname === '/tickets/status' ||

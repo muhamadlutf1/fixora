@@ -9,6 +9,7 @@ import { onRequestPost as closeTicket } from './api/tickets/[id]/close';
 import { onRequestPost as reviewTicket } from './api/tickets/[id]/review';
 import { onRequestPost as workTicket } from './api/tickets/[id]/work';
 import { onRequestGet as getStaff } from './api/staff';
+import { onRequestGet as getUsers, onRequestPost as createUser } from './api/users';
 import { json } from './_shared/http';
 import type { ApiHandler, Env } from './_shared/types';
 
@@ -63,6 +64,12 @@ export default {
       return request.method === 'GET'
         ? callHandler(getStaff, request, env)
         : methodNotAllowed('GET');
+    }
+
+    if (pathname === '/api/users') {
+      if (request.method === 'GET') return callHandler(getUsers, request, env);
+      if (request.method === 'POST') return callHandler(createUser, request, env);
+      return methodNotAllowed('GET, POST');
     }
 
     const attachmentMatch = /^\/api\/tickets\/([^/]+)\/attachments\/([^/]+)$/.exec(pathname);
